@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#150d0d">
+  <link rel="icon" type="image/png" href="./assets/icon.png">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('transcriber-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <meta name="description" content="Transcriber turns any YouTube link into a clean Markdown transcript.">
+  <title>Transcriber — YouTube to Markdown</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      --bg: #140d0d;
+      --surface: #231717;
+      --border: #472e2e;
+      --text: #fcf8f8;
+      --muted: #d29393;
+      --purple: #ff7373;
+    }
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--bg); color: var(--text); }
+    body::before, body::after {
+      content: ""; position: fixed; pointer-events: none; z-index: -1;
+      border-radius: 50%; filter: blur(1px);
+    }
+    body::before {
+      width: 690px; height: 690px; top: -480px; right: -300px;
+      background: radial-gradient(circle at 35% 50%, #741a1a 0%, #352222 50%, transparent 72%);
+      border: 1px solid rgba(255, 83, 83, .16);
+    }
+    body::after {
+      width: 770px; height: 770px; bottom: -690px; left: -510px;
+      background: radial-gradient(circle at 68% 29%, #661b1b 0%, #342222 39%, transparent 73%);
+      border: 1px solid rgba(255, 83, 83, .13);
+    }
+    .site-header { width: min(1360px, calc(100% - 72px)); height: 84px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: inline-flex; align-items: center; gap: 14px; color: #ffffff; text-decoration: none; font-size: 19px; font-weight: 670; letter-spacing: -.55px; }
+    .brand-icon { width: 29px; height: 29px; color: #ff8484; }
+    .github { width: 40px; height: 40px; display: grid; place-items: center; color: #faf4f4; border-radius: 50%; transition: background .2s ease; }
+    .github:hover, .github:focus-visible { background: #382323; }
+    .github svg { width: 23px; height: 23px; fill: currentColor; }
+    main { padding: clamp(34px, 5.5vh, 64px) 24px 72px; }
+    .hero { max-width: 800px; margin: 0 auto; text-align: center; }
+    h1 { margin: 0; font-size: clamp(32px, 4.2vw, 53px); line-height: 1.13; font-weight: 750; letter-spacing: -2.5px; }
+    h1 span { color: #ff8787; }
+    .subtitle { margin: 19px 0 34px; color: #daa3a3; font-size: clamp(14px, 1.55vw, 17px); line-height: 1.65; }
+    .upload-shell { max-width: 744px; margin: 0 auto; padding: 12px; border: 1px solid #482e2e; background: linear-gradient(145deg, #2b1b1b 0%, #221515 100%); border-radius: 25px; box-shadow: 0 18px 65px rgba(0, 0, 0,.23); }
+    .dropzone { min-height: 262px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 16px 27px; border: 1.5px dashed #ed2c2c; border-radius: 17px; background: radial-gradient(ellipse at 50% 25%, #392424 0, #2a1b1b 65%, #261919 100%); outline: none; cursor: pointer; transition: border-color .17s, background .17s; }
+    .dropzone:hover, .dropzone:focus-visible, .dropzone.dragging { border-color: #ffaeae; background: #362222; }
+    .dropzone.busy { cursor: progress; }
+    .upload-icon { width: 56px; height: 56px; color: #ffa8a8; margin-bottom: 17px; }
+    .drop-title { font-size: clamp(18px, 2vw, 24px); font-weight: 670; letter-spacing: -.5px; }
+    .choose { display: inline-flex; align-items: center; justify-content: center; gap: 11px; min-height: 48px; margin: 20px 0 14px; padding: 0 28px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #ff8989 0%, #ff5555 100%); color: #1f1414; font: inherit; font-size: 16px; font-weight: 720; cursor: pointer; box-shadow: 0 4px 18px rgba(255, 26, 26, .15); transition: filter .16s, transform .16s; }
+    .choose:not(:disabled):hover { filter: brightness(1.09); transform: translateY(-1px); }
+    .choose:disabled { opacity: .58; cursor: progress; }
+    .choose svg { width: 20px; height: 20px; }
+    .hint { color: #d09090; font-size: 14px; }
+    .privacy { color: #b56363; text-align: center; margin: 20px 0 0; font-size: 12px; }
+    .process { max-width: 744px; margin: 27px auto 0; border: 1px solid #513333; background: linear-gradient(120deg, #2b1b1b, #241717); border-radius: 16px; padding: 20px 22px; text-align: left; box-shadow: 0 14px 45px rgba(0, 0, 0,.16); }
+    .process[hidden] { display: none; }
+    .process-row { display: flex; gap: 15px; align-items: center; }
+    .process-symbol { flex: 0 0 40px; display: grid; place-items: center; width: 40px; height: 40px; color: #ffb3b3; }
+    .process-symbol svg { width: 34px; height: 34px; }
+    .spinner { display: block; width: 32px; height: 32px; border: 4px solid #492e2e; border-top-color: #ff7777; border-right-color: #ff7777; border-radius: 50%; animation: spin .85s linear infinite; }
+    .success-icon { color: #47df94; }
+    .error-icon { color: #ff8b92; }
+    .process-copy { min-width: 0; flex: 1; }
+    .process-heading { color: #fdfbfb; font-weight: 650; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+    .process-detail { color: #d29090; font-size: 13px; line-height: 1.5; margin-top: 4px; overflow-wrap: anywhere; }
+    .progress-track { overflow: hidden; height: 7px; width: 100%; margin-top: 12px; background: #453030; border-radius: 20px; }
+    .progress-fill { width: 5%; height: 100%; background: linear-gradient(90deg, #ff4848, #ff9292); border-radius: inherit; transition: width .2s ease; }
+    input[type=file] { display: none; }
+    :focus-visible { outline: 2px solid #ffacac; outline-offset: 4px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 700px) {
+      .site-header { width: calc(100% - 38px); height: 72px; }
+      .brand { gap: 10px; font-size: 16px; }
+      .brand-icon { width: 25px; height: 25px; }
+      main { padding-top: 52px; }
+      h1 { letter-spacing: -1.3px; }
+      .subtitle { margin: 18px 0 30px; }
+      .upload-shell { padding: 9px; border-radius: 20px; }
+      .dropzone { min-height: 245px; }
+      .process { padding: 17px 14px; }
+      .process-row { flex-wrap: wrap; gap: 11px; }
+      .process-heading { font-size: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+    /* Theme and single-screen layout */
+    html { color-scheme: dark; }
+    html[data-theme="light"] { color-scheme: light; }
+    body { height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; isolation: isolate; }
+    .site-header { flex: none; height: clamp(58px, 9vh, 80px); }
+    .brand { color: var(--text); font-size: 20px; }
+    .brand-name > span { color: #ff6f6f; }
+    .brand-icon { width: 42px; height: 42px; object-fit: contain; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .theme-toggle { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; transition: background .15s; }
+    .theme-toggle:hover, .theme-toggle:focus-visible { background: #382323; }
+    .theme-toggle svg { width: 20px; height: 20px; }
+    .theme-toggle .moon-icon { display: none; }
+    .github { color: var(--text); }
+    main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 20px 9px; }
+    .hero { width: min(100%, 800px); }
+    h1 { font-size: clamp(30px, 4.15vw, 52px); }
+    .subtitle { margin: clamp(9px, 2vh, 17px) 0 clamp(15px, 3vh, 26px); }
+    .upload-shell { max-width: 744px; }
+    .dropzone { min-height: clamp(175px, 31vh, 255px); padding: 15px 16px; }
+    .upload-icon { width: 49px; height: 49px; margin-bottom: clamp(5px, 1.6vh, 13px); }
+    .choose { margin: 13px 0 10px; }
+    .process { margin-top: clamp(12px, 2vh, 20px); padding: 13px 18px; }
+    .privacy { margin-top: 14px; }
+    [hidden] { display: none !important; }
+    html[data-theme="light"] { --bg:#fcf8f8; --surface:#ffffff; --border:#f4d5d5; --text:#2d1d1d; --muted:#994949; }
+    html[data-theme="light"] body { background: #fbf8f8; }
+    html[data-theme="light"] body::before { background: radial-gradient(circle at 40% 50%, #f6ecec 0%, #faf5f5 57%, transparent 73%); border-color:#f3e6e6; }
+    html[data-theme="light"] body::after { background: radial-gradient(circle at 68% 30%, #f3e5e5 0%, #faf4f4 48%, transparent 74%); border-color:#f0e0e0; }
+    html[data-theme="light"] .github:hover,html[data-theme="light"] .theme-toggle:hover { background:#f4e9e9; }
+    html[data-theme="light"] h1 { color:#271919; }
+    html[data-theme="light"] h1 span { color:#ff1a1a; }
+    html[data-theme="light"] .subtitle { color:#b46464; }
+    html[data-theme="light"] .upload-shell { background:linear-gradient(145deg,#ffffff,#f8f2f2); border-color:#f6cdcd; box-shadow:0 18px 65px rgba(62, 39, 39,.09); }
+    html[data-theme="light"] .dropzone { background:radial-gradient(ellipse at 50% 24%,#fcf9f9 0%,#f7efef 100%); border-color:#fe6464; }
+    html[data-theme="light"] .dropzone:hover, html[data-theme="light"] .dropzone.dragging, html[data-theme="light"] .dropzone:focus-visible { border-color:#f32525; background:#f6ebeb; }
+    html[data-theme="light"] .upload-icon { color:#ff4040; }
+    html[data-theme="light"] .hint,html[data-theme="light"] .privacy { color:#b46464; }
+    html[data-theme="light"] .process { background:#ffffff; border-color:#f5d2d2; box-shadow:0 14px 34px rgba(94, 25, 25,.08); }
+    html[data-theme="light"] .process-heading { color:#312020; }
+    html[data-theme="light"] .process-detail { color:#964b4b; }
+    html[data-theme="light"] .progress-track { background:#efe0e0; }
+    html[data-theme="light"] .spinner { border-color:#f4e9e9; border-top-color:#ff5555; border-right-color:#ff5555; }
+    html[data-theme="light"] .theme-toggle .sun-icon { display:none; }
+    html[data-theme="light"] .theme-toggle .moon-icon { display:block; }
+    @media (max-width:700px) {
+      .site-header { height:64px; }
+      .brand-icon { width:35px; height:35px; }
+      .brand { font-size:18px; }
+      .header-actions { gap: 0; }
+      main { padding: 0 15px 5px; }
+      .dropzone { min-height:clamp(166px,31vh,225px); }
+      .privacy { margin-top:12px; }
+      .process-row { flex-wrap:nowrap; }
+    }
+    @media (max-width:500px) {
+      h1 { font-size:clamp(29px,8vw,37px); }
+      .subtitle { line-height:1.45; font-size:14px; }
+      .upload-shell { padding:8px; }
+      .dropzone { min-height:clamp(155px,28vh,205px); }
+      .drop-title { font-size:18px; }
+      .choose { min-height:42px; padding:0 23px; font-size:14px; }
+      .process { padding:12px; }
+      .process-row { flex-wrap:wrap; gap:8px; }
+      .process-symbol { flex-basis:30px; width:30px; height:30px; }
+      .process-symbol svg,.spinner { width:27px; height:27px; }
+      .process-copy { flex-basis:calc(100% - 42px); }
+    }
+    @media (max-height:700px) {
+      .site-header { height:56px; }
+      .dropzone { min-height:140px; padding:12px; }
+      .upload-icon { width:34px; height:34px; margin-bottom:5px; }
+      .choose { min-height:36px; margin:9px 0 6px; }
+      .subtitle { margin:5px 0 12px; }
+      .privacy { margin-top:8px; }
+      .process { margin-top:9px; padding:10px 12px; }
+      .process-heading { font-size:13px; }
+      .process-detail { font-size:12px; }
+    }
+    @media (max-height:500px) { body { overflow:auto; } main { padding:8px 16px 16px; } }
+
+    /* Transcriber: link input */
+    .link-zone { min-height: clamp(175px, 31vh, 255px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 15px 16px; border: 1.5px dashed #ed2c2c; border-radius: 17px; background: radial-gradient(ellipse at 50% 25%, #392424 0, #2a1b1b 65%, #261919 100%); }
+    .link-zone .upload-icon { margin-bottom: 0; }
+    .link-form { width: min(100%, 600px); display: flex; gap: 10px; }
+    .link-form input[type=url] { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border: 1px solid #543535; border-radius: 12px; background: #1d1212; color: var(--text); font: inherit; font-size: 15px; }
+    .link-form input[type=url]::placeholder { color: #b66262; }
+    .link-form input[type=url]:focus { outline: none; border-color: #ff8989; box-shadow: 0 0 0 3px rgba(255, 137, 137,.2); }
+    .link-form .choose { margin: 0; flex: none; }
+    .opts { display: flex; align-items: center; gap: 8px; color: #d09090; font-size: 14px; cursor: pointer; user-select: none; }
+    .opts input { accent-color: #ff7373; width: 16px; height: 16px; }
+    html[data-theme="light"] .link-zone { background: radial-gradient(ellipse at 50% 24%,#fcf9f9 0%,#f7efef 100%); border-color: #fe6464; }
+    html[data-theme="light"] .link-form input[type=url] { background: #ffffff; border-color: #f4c7c7; }
+    html[data-theme="light"] .opts { color: #b46464; }
+    @media (max-width: 560px) { .link-form { flex-direction: column; } .link-form .choose { width: 100%; } }
+
+    /* YouTube red accents */
+    h1 span { color: #ff2d2d; }
+    .brand-name > span { color: #ff2d2d; }
+    .choose { background: linear-gradient(180deg, #ff4343 0%, #e00000 100%); color: #fff; box-shadow: 0 4px 18px rgba(255, 0, 0, .28); }
+    .upload-icon { color: #ff4a4a; }
+    .link-zone { border-color: #d93a36; }
+    .link-form input[type=url]:focus { border-color: #ff4a4a; box-shadow: 0 0 0 3px rgba(255, 60, 60, .22); }
+    .opts input { accent-color: #ff2d2d; }
+    .progress-fill { background: linear-gradient(90deg, #d40000, #ff4a4a); }
+    .spinner { border-top-color: #ff3b3b; border-right-color: #ff3b3b; }
+    :focus-visible { outline-color: #ff6a6a; }
+    html[data-theme="light"] h1 span, html[data-theme="light"] .brand-name > span { color: #e00000; }
+    html[data-theme="light"] .upload-icon { color: #e60000; }
+    html[data-theme="light"] .link-zone { border-color: #e0524d; }
+    html[data-theme="light"] .spinner { border-top-color: #e60000; border-right-color: #e60000; }
+    html[data-theme="light"] .link-form input[type=url]:focus { border-color: #e60000; }
+  </style>
+  <script src="./config.js"></script>
+  <script src="./app.js" defer></script>
+  <script defer src="./theme.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Transcriber home">
+      <img class="brand-icon" src="./assets/icon.png" alt="" width="37" height="37">
+      <span class="brand-name">Transcrib<span>er</span></span>
+    </a>
+    <div class="header-actions"><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light mode" title="Toggle light/dark mode"><svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 13.2a9 9 0 0 1-9.9-9.9 9.3 9.3 0 1 0 9.9 9.9Z"/></svg></button><a class="github" href="https://github.com/ziraddingulumjanly" target="_blank" rel="noopener noreferrer" aria-label="Open GitHub" title="GitHub">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.558 21.924c.563.105.769-.245.769-.543 0-.268-.01-.975-.015-1.913-3.13.68-3.791-1.51-3.791-1.51-.512-1.302-1.25-1.648-1.25-1.648-1.022-.698.078-.684.078-.684 1.131.08 1.726 1.16 1.726 1.16 1.005 1.723 2.64 1.224 3.282.936.102-.728.393-1.224.715-1.506-2.498-.284-5.124-1.25-5.124-5.56 0-1.228.438-2.233 1.159-3.02-.117-.285-.502-1.43.11-2.981 0 0 .944-.302 3.094 1.154a10.8 10.8 0 0 1 5.632 0c2.15-1.456 3.092-1.154 3.092-1.154.614 1.552.228 2.696.112 2.98.721.788 1.157 1.793 1.157 3.021 0 4.322-2.63 5.274-5.134 5.55.404.35.764 1.042.764 2.1 0 1.516-.014 2.74-.014 3.113 0 .3.205.654.774.543A11.25 11.25 0 0 0 12 .75Z"/></svg>
+    </a></div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <h1 id="title">YouTube to <span>Markdown</span></h1>
+      <p class="subtitle">Paste a video link and download its transcript as a Markdown (.md) file.</p>
+      <div class="upload-shell">
+        <div class="link-zone">
+          <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9.2 5 2.8-5 2.8Z"/></svg>
+          <div class="drop-title">Paste a YouTube link</div>
+          <form id="form" class="link-form">
+            <input id="url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" required aria-label="YouTube video link">
+            <button id="go" class="choose" type="submit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>
+              Get Transcript
+            </button>
+          </form>
+          <label class="opts"><input id="timestamps" type="checkbox"> Include timestamps</label>
+        </div>
+      </div>
+      <section id="process" class="process" aria-live="polite" aria-atomic="false" aria-label="Transcript status" hidden>
+        <div class="process-row">
+          <div id="process-symbol" class="process-symbol" aria-hidden="true"></div>
+          <div class="process-copy">
+            <div id="process-heading" class="process-heading"></div>
+            <div id="process-detail" class="process-detail"></div>
+            <div id="progress-track" class="progress-track" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div id="progress-fill" class="progress-fill"></div></div>
+          </div>
+        </div>
+      </section>
+      <p class="privacy">Free · No accounts · No API keys</p>
+    </section>
+  </main>
+</body>
+</html>
